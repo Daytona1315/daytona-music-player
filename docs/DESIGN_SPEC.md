@@ -1,7 +1,8 @@
-# Design Spec — Минималистичный музыкальный плеер (v1.0)
+# Design Spec — Daytona Music Player (v1.0)
 
 > **Статус:** Утвержденная базовая спецификация (Baseline)  
 > **Рабочая директория:** `C:/MusicPlayer`  
+> **Репозиторий:** https://github.com/Daytona1315/daytona-music-player  
 > **Целевая платформа v1.0:** Windows 10/11 (с архитектурой, готовой к порту на macOS и Linux)  
 > **Распространение:** Open-source (GitHub, лицензия MIT / Apache-2.0), i18n (RU + EN с первого дня)
 
