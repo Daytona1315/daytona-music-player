@@ -154,7 +154,7 @@
   <!-- Compact Full-Width Docked Glass Bar (visible at --p = 0) -->
   <div
     class={[
-      'compact-bar absolute inset-x-0 top-0 z-20 flex cursor-grab items-center justify-between gap-4 px-5 active:cursor-grabbing',
+      'compact-bar cursor-hand-grab absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-4 px-5',
       activeTile === 1 && 'pointer-events-none',
     ]}
     role="button"
@@ -286,7 +286,7 @@
   <!-- Full-Screen Now Playing Surface -->
   <div
     class={[
-      'expanded-surface relative flex h-full w-full cursor-grab flex-col px-6 pb-6 active:cursor-grabbing',
+      'expanded-surface cursor-hand-grab relative flex h-full w-full flex-col px-6 pb-6',
       activeTile === 0 && 'pointer-events-none',
     ]}
     inert={activeTile === 0}
@@ -306,7 +306,7 @@
       <button
         type="button"
         data-drag-handle
-        class="btn-ghost group flex cursor-grab flex-col items-center gap-1.5 rounded-2xl px-10 py-2 active:cursor-grabbing"
+        class="btn-ghost cursor-hand-grab group flex flex-col items-center gap-1.5 rounded-2xl px-10 py-2"
         aria-label={t('player.collapse')}
         title={t('player.collapse')}
         onclick={onCollapse}

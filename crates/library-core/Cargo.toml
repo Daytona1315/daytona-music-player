@@ -6,7 +6,14 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+blake3 = { workspace = true }
 core-types = { workspace = true }
+crossbeam-channel = { workspace = true }
+image = { workspace = true }
+lofty = { workspace = true }
+notify = { workspace = true }
+rusqlite = { workspace = true }
+walkdir = { workspace = true }
 
 [lints]
 workspace = true

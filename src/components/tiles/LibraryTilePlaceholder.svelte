@@ -71,7 +71,22 @@
 
   const folderDemoItems = largeDemoItems.slice(0, 18);
 
-  const activeItems = $derived(activeSection === 'folders' ? folderDemoItems : largeDemoItems);
+  const baseItems = $derived(activeSection === 'folders' ? folderDemoItems : largeDemoItems);
+  const normalizedQuery = $derived(searchQuery.trim().toLocaleLowerCase());
+  const isSearchActive = $derived(normalizedQuery.length > 0);
+
+  const activeItems = $derived.by(() => {
+    if (!isSearchActive) {
+      return baseItems;
+    }
+    const tokens = normalizedQuery.split(/\s+/).filter((token) => token.length > 0);
+    return baseItems.filter((item) => {
+      // Match strictly against entity title/tags, never item counts (albums/tracks numbers).
+      const title = itemTitle(item.index).toLocaleLowerCase();
+      return tokens.every((token) => title.includes(token));
+    });
+  });
+
   const isListLayout = $derived(activeSection === 'folders' || activeSection === 'tracks');
 
   const gridColumns = $derived.by(() => {
@@ -100,6 +115,11 @@
   });
 
   const dotIndices = $derived(Array.from({ length: totalPages }, (_, i) => i));
+
+  $effect(() => {
+    void normalizedQuery;
+    currentPage = 0;
+  });
 
   $effect(() => {
     if (currentPage >= totalPages) {
@@ -242,6 +262,18 @@
     };
   });
 
+  function clearSearch(): void {
+    searchQuery = '';
+    currentPage = 0;
+  }
+
+  function handleSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape' && searchQuery.length > 0) {
+      event.stopPropagation();
+      clearSearch();
+    }
+  }
+
   function itemTitle(index: number): string {
     switch (activeSection) {
       case 'folders':
@@ -299,13 +331,27 @@
             <path d="m20 20-3.5-3.5" stroke-linecap="round" />
           </svg>
           <input
-            type="search"
+            type="text"
             bind:value={searchQuery}
             placeholder={t('tile.library.searchPlaceholder')}
             aria-label={t('tile.library.searchPlaceholder')}
+            onkeydown={handleSearchKeydown}
             class="w-36 bg-transparent text-xs outline-none select-text sm:w-48"
             style="color: var(--text-primary);"
           />
+          {#if isSearchActive}
+            <button
+              type="button"
+              class="btn-ghost flex h-4.5 w-4.5 shrink-0 cursor-pointer items-center justify-center rounded-full"
+              aria-label={t('tile.library.clearSearch')}
+              title={t('tile.library.clearSearch')}
+              onclick={clearSearch}
+            >
+              <svg viewBox="0 0 24 24" class="h-3 w-3 stroke-current" stroke-width="2.2" fill="none">
+                <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" />
+              </svg>
+            </button>
+          {/if}
         </div>
 
         <button
@@ -341,12 +387,30 @@
       <h1 class="text-xl font-semibold tracking-tight" style="color: var(--text-primary);">
         {t(`nav.${activeSection}`)}
       </h1>
+      {#if isSearchActive}
+        <span class="text-xs font-medium tabular-nums" style="color: var(--text-secondary);">
+          {t('tile.library.searchCount', { count: activeItems.length })}
+        </span>
+      {/if}
     </div>
 
     <!-- Lightweight Single-Page Viewport (no 15,000px composited layer, pure 0.2s opacity fade-in) -->
     <div bind:this={viewportEl} class="relative min-h-0 flex-1 overflow-hidden">
       <div bind:this={contentStageEl} class="h-full w-full overflow-hidden">
-        {#if isListLayout}
+        {#if activeItems.length === 0}
+          <div class="flex h-full flex-col items-center justify-center gap-3 text-center">
+            <p class="text-sm font-medium" style="color: var(--text-secondary);">
+              {t('tile.library.searchEmpty', { query: searchQuery.trim() })}
+            </p>
+            <button
+              type="button"
+              class="btn-pill cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium"
+              onclick={clearSearch}
+            >
+              {t('tile.library.clearSearch')}
+            </button>
+          </div>
+        {:else if isListLayout}
           <div class="flex h-full flex-col gap-2">
             {#each visibleItems as item (item.index)}
               <button

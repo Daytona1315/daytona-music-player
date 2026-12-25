@@ -11,6 +11,9 @@ export const ru = {
 
   'tile.library.title': 'Медиатека',
   'tile.library.searchPlaceholder': 'Поиск исполнителей, альбомов, треков...',
+  'tile.library.clearSearch': 'Очистить поиск',
+  'tile.library.searchCount': 'Найдено: {count}',
+  'tile.library.searchEmpty': 'По запросу «{query}» ничего не найдено',
   'tile.library.openSettings': 'Настройки и внешний вид',
   'tile.library.pageIndicator': '{current} / {total}',
   'tile.library.prevPage': 'Предыдущая страница',

@@ -80,7 +80,7 @@ export type AppBootstrap_Serialize = {
 };
 
 /**  Unified, serializable application error returned across IPC boundaries. */
-export type AppError = { code: "invalid_color"; value: string } | { code: "settings_io"; message: string } | { code: "window"; message: string } | { code: "internal"; message: string };
+export type AppError = { code: "invalid_color"; value: string } | { code: "settings_io"; message: string } | { code: "window"; message: string } | { code: "library"; message: string } | { code: "audio"; message: string } | { code: "not_found"; message: string } | { code: "internal"; message: string };
 
 /**  Application settings owned by the Rust backend (Single Source of Truth). */
 export type AppSettings = AppSettings_Serialize | AppSettings_Deserialize;

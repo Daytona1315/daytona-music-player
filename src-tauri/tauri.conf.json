@@ -23,7 +23,8 @@
         "decorations": false,
         "transparent": false,
         "shadow": true,
-        "visible": false
+        "visible": false,
+        "additionalBrowserArgs": "--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding"
       }
     ],
     "security": {

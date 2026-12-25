@@ -34,8 +34,8 @@ export interface OverscrollConfig {
 }
 
 export const DEFAULT_OVERSCROLL_CONFIG: OverscrollConfig = {
-  /** Single mouse-wheel notch (~96–120px on Windows) commits immediately while tiny trackpad nudges rubber-band. */
-  commitThresholdPx: 80,
+  /** Single mouse-wheel notch (~96–120px on Windows) or short trackpad swipe commits immediately while tiny nudges rubber-band. */
+  commitThresholdPx: 65,
   maxPreviewProgress: 0.14,
 };
 

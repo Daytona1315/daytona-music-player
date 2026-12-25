@@ -24,6 +24,22 @@ serde_json = "1"
 thiserror = "2"
 sys-locale = "0.3.2"
 
+# Audio & DSP pipeline
+symphonia = { version = "0.6.1", features = ["all"] }
+symphonia-opus = "0.1.3"
+rubato = "5.1.1"
+ringbuf = "0.6.1"
+cpal = "0.18.2"
+crossbeam-channel = "0.5.17"
+
+# Library, metadata, storage & cover thumbnails
+lofty = "0.26.0"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+notify = "9.0.1"
+walkdir = "2.5.1"
+blake3 = "1.8.9"
+image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
+
 # Pin Specta v2 RC trio strictly together to avoid breaking RC mismatches
 specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "0.0.16"

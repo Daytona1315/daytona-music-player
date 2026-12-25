@@ -15,6 +15,15 @@ pub enum AppError {
     #[error("Window operation failed: {message}")]
     Window { message: String },
 
+    #[error("Library error: {message}")]
+    Library { message: String },
+
+    #[error("Audio engine error: {message}")]
+    Audio { message: String },
+
+    #[error("Resource not found: {message}")]
+    NotFound { message: String },
+
     #[error("Internal state error: {message}")]
     Internal { message: String },
 }

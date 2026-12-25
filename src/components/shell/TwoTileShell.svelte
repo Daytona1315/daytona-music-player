@@ -9,14 +9,13 @@
     type SpringState,
     type TileIndex,
   } from '$lib/motion/spring';
+  import { HorizontalGestureTracker } from '$lib/motion/touchpad';
   import LibraryTilePlaceholder from '../tiles/LibraryTilePlaceholder.svelte';
   import NowPlayingSheetPlaceholder, {
     type RepeatMode,
   } from '../tiles/NowPlayingSheetPlaceholder.svelte';
   import SettingsDrawer from '../settings/SettingsDrawer.svelte';
 
-  const HORIZONTAL_WHEEL_THRESHOLD_PX = 58;
-  const HORIZONTAL_COOLDOWN_MS = 260;
   const VERTICAL_COMMIT_COOLDOWN_MS = 320;
 
   let activeTile = $state<TileIndex>(0);
@@ -34,15 +33,13 @@
   // Non-reactive animation state updated directly on CSS custom properties (zero per-frame re-renders)
   let currentProgress = 0;
   let overscrollAccumulatedPx = 0;
-  let horizontalAccumulatedPx = 0;
-  let horizontalCooldownUntil = 0;
+  const horizontalGesture = new HorizontalGestureTracker();
   let verticalCooldownUntil = 0;
   let springState: SpringState = { position: 0, velocity: 0 };
   let springTarget: TileIndex = 0;
   let rafId: number | null = null;
   let lastFrameTime = 0;
   let overscrollResetTimer: ReturnType<typeof setTimeout> | null = null;
-  let horizontalResetTimer: ReturnType<typeof setTimeout> | null = null;
 
   // Pointer drag tracking
   let isDragging = false;
@@ -85,13 +82,6 @@
     }
   }
 
-  function clearHorizontalTimer(): void {
-    if (horizontalResetTimer !== null) {
-      clearTimeout(horizontalResetTimer);
-      horizontalResetTimer = null;
-    }
-  }
-
   function animateToTile(target: TileIndex, initialVelocity = springState.velocity): void {
     stopSpring();
     clearOverscrollTimer();
@@ -109,9 +99,12 @@
     isTileAnimating = true;
     springState = { position: currentProgress, velocity: initialVelocity };
     lastFrameTime = performance.now();
+    let isFirstFrame = true;
 
     const tick = (now: number): void => {
-      const dt = (now - lastFrameTime) / 1000;
+      const rawDt = Math.max(0, (now - lastFrameTime) / 1000);
+      const dt = isFirstFrame ? Math.min(rawDt, 1 / 60) : rawDt;
+      isFirstFrame = false;
       lastFrameTime = now;
 
       const step = stepSpring(springState, springTarget, APPLE_TILE_SPRING, dt);
@@ -171,7 +164,7 @@
     if (!dragMoved && Math.abs(deltaFromStart) > 4) {
       dragMoved = true;
       isTileAnimating = true;
-      document.body.style.cursor = 'grabbing';
+      document.body.classList.add('is-dragging-sheet');
     }
 
     if (!dragMoved) {
@@ -194,7 +187,7 @@
   function handleDragEnd(): void {
     if (!isDragging) return;
     isDragging = false;
-    document.body.style.cursor = '';
+    document.body.classList.remove('is-dragging-sheet');
 
     window.removeEventListener('pointermove', handleDragMove);
     window.removeEventListener('pointerup', handleDragEnd);
@@ -242,35 +235,15 @@
   }
 
   function processHorizontalWheel(deltaX: number): void {
-    const now = performance.now();
-    if (now < horizontalCooldownUntil) {
+    const direction = horizontalGesture.feed(deltaX, performance.now());
+    if (direction === null) {
       return;
     }
 
-    // Reset accumulator if direction reversed mid-gesture
-    if (horizontalAccumulatedPx !== 0 && Math.sign(deltaX) !== Math.sign(horizontalAccumulatedPx)) {
-      horizontalAccumulatedPx = 0;
-    }
-
-    horizontalAccumulatedPx += deltaX;
-
-    clearHorizontalTimer();
-    horizontalResetTimer = setTimeout(() => {
-      horizontalAccumulatedPx = 0;
-      horizontalResetTimer = null;
-    }, 180);
-
-    if (Math.abs(horizontalAccumulatedPx) >= HORIZONTAL_WHEEL_THRESHOLD_PX) {
-      const direction: -1 | 1 = horizontalAccumulatedPx > 0 ? 1 : -1;
-      horizontalAccumulatedPx = 0;
-      horizontalCooldownUntil = now + HORIZONTAL_COOLDOWN_MS;
-      clearHorizontalTimer();
-
-      if (activeTile === 0) {
-        stepLibraryPage?.(direction);
-      } else {
-        stepNowPlayingPanel?.(direction);
-      }
+    if (activeTile === 0) {
+      stepLibraryPage?.(direction);
+    } else {
+      stepNowPlayingPanel?.(direction);
     }
   }
 
@@ -279,26 +252,44 @@
       return;
     }
 
+    const now = performance.now();
     const rawDx = normalizeWheelDelta(event.deltaX, event.deltaMode);
     const rawDy = normalizeWheelDelta(event.deltaY, event.deltaMode);
+    const absDx = Math.abs(rawDx);
+    const absDy = Math.abs(rawDy);
 
-    // Horizontal axis: Shift + vertical wheel OR dominant native horizontal deltaX
-    const isHorizontalGesture =
-      (event.shiftKey && Math.abs(rawDy) >= 1) ||
-      (Math.abs(rawDx) >= 1 && Math.abs(rawDx) > Math.abs(rawDy));
-
-    if (isHorizontalGesture) {
+    // Explicit Shift + wheel is always horizontal pagination/panel switching.
+    if (event.shiftKey && (absDy >= 1 || absDx >= 1)) {
       event.preventDefault();
-      const effectiveDx = event.shiftKey && Math.abs(rawDx) < 1 ? rawDy : rawDx;
-      processHorizontalWheel(effectiveDx);
+      processHorizontalWheel(absDx >= 1 ? rawDx : rawDy);
       return;
     }
 
-    if (Math.abs(rawDy) < 1) {
+    // If a horizontal page swipe already committed and is only coasting on touchpad inertia,
+    // keep absorbing horizontal inertia so it never flips extra pages, while letting ANY
+    // vertical delta pass straight through with zero delay.
+    const horizontalLocked = horizontalGesture.isLocked(now);
+
+    if (horizontalLocked) {
+      if (absDx >= 1) {
+        event.preventDefault();
+        processHorizontalWheel(rawDx);
+      }
+      if (absDy < 1) {
+        return;
+      }
+      // Fall through immediately to vertical tile handling!
+    } else if (absDx >= 1 && absDx > absDy) {
+      event.preventDefault();
+      processHorizontalWheel(rawDx);
       return;
     }
 
-    if (performance.now() < verticalCooldownUntil) {
+    if (absDy < 1) {
+      return;
+    }
+
+    if (now < verticalCooldownUntil) {
       event.preventDefault();
       return;
     }
@@ -421,15 +412,31 @@
     }
   }
 
+  function handleWindowWake(): void {
+    if (document.visibilityState === 'hidden') return;
+    horizontalGesture.reset();
+    overscrollAccumulatedPx = 0;
+    // Gently prime the compositor upon Alt+Tab return so the first swipe runs at full frame rate.
+    requestAnimationFrame(() => {
+      if (!isDragging && rafId === null) {
+        applyProgressToDom(currentProgress);
+      }
+    });
+  }
+
   $effect(() => {
     const el = shellEl;
     applyProgressToDom(currentProgress);
 
     window.addEventListener('keydown', handleWindowKeydown);
+    window.addEventListener('focus', handleWindowWake);
+    document.addEventListener('visibilitychange', handleWindowWake);
     el?.addEventListener('wheel', handleWheel, { passive: false });
     return () => {
-      document.body.style.cursor = '';
+      document.body.classList.remove('is-dragging-sheet');
       window.removeEventListener('keydown', handleWindowKeydown);
+      window.removeEventListener('focus', handleWindowWake);
+      document.removeEventListener('visibilitychange', handleWindowWake);
       el?.removeEventListener('wheel', handleWheel);
       window.removeEventListener('pointermove', handleDragMove);
       window.removeEventListener('pointerup', handleDragEnd);
@@ -437,7 +444,7 @@
       window.removeEventListener('blur', handleDragEnd);
       stopSpring();
       clearOverscrollTimer();
-      clearHorizontalTimer();
+      horizontalGesture.reset();
     };
   });
 </script>

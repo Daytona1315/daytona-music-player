@@ -9,6 +9,9 @@ export const en = {
 
   'tile.library.title': 'Library',
   'tile.library.searchPlaceholder': 'Search artists, albums, tracks...',
+  'tile.library.clearSearch': 'Clear search',
+  'tile.library.searchCount': '{count} found',
+  'tile.library.searchEmpty': 'No results for "{query}"',
   'tile.library.openSettings': 'Appearance & Settings',
   'tile.library.pageIndicator': '{current} / {total}',
   'tile.library.prevPage': 'Previous page',
