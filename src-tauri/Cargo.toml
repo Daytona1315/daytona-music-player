@@ -1,0 +1,28 @@
+[package]
+name = "daytona-music-player"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Modern, fast, and minimalist glassmorphic music player for Windows."
+
+[lib]
+name = "daytona_music_player_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { workspace = true }
+
+[dependencies]
+core-types = { workspace = true }
+os-integration = { workspace = true }
+
+serde = { workspace = true }
+serde_json = { workspace = true }
+specta = { workspace = true }
+specta-typescript = { workspace = true }
+tauri = { workspace = true }
+tauri-specta = { workspace = true }
+
+[lints]
+workspace = true
